@@ -4604,7 +4604,7 @@ const VIEW = {
 };
 /* Aylık yarış: han adını koyan her oyuncu katılır. Bir seviye 100 + 20 x seviye puan eder, her ayın 1'inde herkes sıfırdan başlar.
    Liste küçük bir Firebase veritabanında durur: yaris/<ay>/<kimlik> satırını yalnız sahibi, yalnız o ay içinde yazabilir (araclar/v22/kurallar.json) */
-const SUNUCU = {url:'', key:'', kim:'https://identitytoolkit.googleapis.com/v1/accounts:signUp', yenile:'https://securetoken.googleapis.com/v1/token'};
+const SUNUCU = {url:'https://kervan-yolu-467a9-default-rtdb.europe-west1.firebasedatabase.app', key:'AIzaSyBzmYakr0R67nnRiyyn0uHUGMGctMbNTgY', kim:'https://identitytoolkit.googleapis.com/v1/accounts:signUp', yenile:'https://securetoken.googleapis.com/v1/token'};
 const YAR = (() => {
   const ILK = '2027-01', ODUL = [150, 100, 50], AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'], TR = 108e5;
   let fark = null, jet = '', jetBit = 0, uid = '', sent = '', sonYaz = -1e9, sonOku = -1e9, mesgul = false, ilkAy = '', liste = null, eski = null, bek = null, hata = false, ytab = 'bu', soz = false;
