@@ -4625,6 +4625,7 @@ const VIEW = {
 const SUNUCU = {url:'https://kervan-yolu-467a9-default-rtdb.europe-west1.firebasedatabase.app', key:'AIzaSyBzmYakr0R67nnRiyyn0uHUGMGctMbNTgY', kim:'https://identitytoolkit.googleapis.com/v1/accounts:signUp', yenile:'https://securetoken.googleapis.com/v1/token'};
 const YAR = (() => {
   const ILK = '2027-01', ODUL = [150, 100, 50], AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'], TR = 108e5;
+  const DENEME = 'qHgiYtgmc8f9zYLdzQVfbROCgJg1'; // örnek köy: gezilir, yarışmaz
   let fark = null, jet = '', jetBit = 0, uid = '', sent = '', sonYaz = -1e9, sonOku = -1e9, mesgul = false, ilkAy = '', liste = null, eski = null, bek = null, hata = false, ytab = 'bu', soz = false;
   let kusak = 0;
   const var_ = () => !!SUNUCU.url && !window.claude?.use, sn = () => fark === null ? now() : Date.now() + fark;
@@ -4642,7 +4643,7 @@ const YAR = (() => {
     if (!r.j || !r.t || !/^[\w-]{6,128}$/.test(r.u)) throw new Error('kimlik'); if (uid !== r.u) { uid = r.u; ilkAy = ''; sent = ''; } jet = r.j; jetBit = Date.now() + Math.max(60, (+r.s || 3600) - 300) * 1000; const m = ben(); if (m.tk !== r.t) { m.tk = r.t; save(true); }
   }
   async function saat() { if (fark !== null) return; const u = uid, j = jet; if (!u || !j) throw new Error('sifir'); await koy('saat/' + u, {'.sv':'timestamp'}); if (u !== uid || !jet) throw new Error('sifir'); const a = Date.now(), t = await oku('saat/' + u, '?auth=' + encodeURIComponent(j)); if (!(t > 1.7e12)) throw new Error('saat'); fark = t - Math.round((a + Date.now()) / 2); if (Math.abs(fark) < 3000) fark = 0; }
-  const temiz = o => Object.entries(o && typeof o === 'object' ? o : {}).filter(([, v]) => v && typeof v === 'object' && typeof v.p === 'number' && Number.isFinite(v.p) && v.p > 0 && v.p <= 4e5 && typeof v.ad === 'string' && nm(v.ad)).slice(0, 200).map(([id, v]) => ({id, ad:nm(v.ad), p:Math.floor(v.p), lv:Math.max(1, Math.min(LMAX, Math.floor(+v.lv) || 1)), us:Math.max(0, Math.min(1000, Math.floor(+v.us) || 0)), kar:Object.hasOwn(HERO, v.kar) ? v.kar : 'dede', t:+v.t || 0})).sort((a, b) => b.p - a.p || a.t - b.t || (a.id < b.id ? -1 : 1));
+  const temiz = o => Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => id !== DENEME && v && typeof v === 'object' && typeof v.p === 'number' && Number.isFinite(v.p) && v.p > 0 && v.p <= 4e5 && typeof v.ad === 'string' && nm(v.ad)).slice(0, 200).map(([id, v]) => ({id, ad:nm(v.ad), p:Math.floor(v.p), lv:Math.max(1, Math.min(LMAX, Math.floor(+v.lv) || 1)), us:Math.max(0, Math.min(1000, Math.floor(+v.us) || 0)), kar:Object.hasOwn(HERO, v.kar) ? v.kar : 'dede', t:+v.t || 0})).sort((a, b) => b.p - a.p || a.t - b.t || (a.id < b.id ? -1 : 1));
   const getir = async (a, n = 100) => temiz(await oku('yaris/' + a, `?orderBy="p"&endAt=400000&limitToLast=${n}`));
   const katil = () => !!mine().names.inn && ogrBitti();
   async function yaz(zorla) { // puan değişince en çok 30 saniyede bir, değişmese de iki dakikada bir yazılır
@@ -4664,7 +4665,7 @@ const YAR = (() => {
     try { koyT = t; await koy('koyler/' + uid, {v:j, t:{'.sv':'timestamp'}}); if (k0 === kusak) koyS = j; } catch (e) { koyBek = t + 6e5; }
   }
   async function gez(id) {
-    if (gezM || HOME || !liste && !eski || !/^[\w-]{6,128}$/.test(id) || id === uid) return; gezM = true; toast('Yola çıkılıyor…'); const k0 = kusak;
+    if (gezM || HOME || !/^[\w-]{6,128}$/.test(id) || id === uid) return; gezM = true; toast('Yola çıkılıyor…'); const k0 = kusak;
     try { const r = await oku('koyler/' + id); let v = null; try { v = typeof r?.v === 'string' && r.v.length <= 6e4 ? JSON.parse(r.v) : null; } catch (e) {} if (k0 !== kusak || view !== 'yaris') { gezM = false; return; } if (!v || typeof v !== 'object' || Array.isArray(v)) toast('Bu hancının köyü henüz gezilemiyor, hancı oyuna girince açılır'); else { kayd = $('body').scrollTop; FR.gez(id, v, 'yaris'); } }
     catch (e) { toast(e.kod === 401 ? 'Köy gezme henüz açılmadı, sonra yine dene' : 'Şu an bağlanılamadı, birazdan yeniden dene'); } gezM = false;
   }
@@ -4687,6 +4688,7 @@ const YAR = (() => {
   const svy = q => q.us ? 'Usta ' + q.us : 'Seviye ' + q.lv, oynuyor = q => q.ben || sn() - q.t < 24e4, od = i => `<span class="yre"><span class="gem"></span>${ODUL[i]}</span>`;
   const gezB = q => q.ben || q.id === uid ? '' : `<button class="go alt gezb" data-a="yrgez:${q.id}" aria-label="${esc(q.ad)} köyünü gez">Köyünü gez</button>`;
   const kisi = (q, i, g) => q ? `<div class="yk k${i + 1}${q.ben ? ' ben' : ''}"><div class="yp"><img src="${portre(q.kar)}" alt=""></div><b>${esc(q.ad)}</b><small>${g && oynuyor(q) ? '<i class="on1"></i>' : ''}${svy(q)}</small>${gezB(q)}<div class="yb${i + 1}"><em>${i + 1}</em><strong>${fmt(q.p)}</strong><span>puan</span>${od(i)}</div></div>` : `<div class="yk k${i + 1} bos"><div class="yp">?</div><b>Boş</b><small>Seni bekliyor</small><div class="yb${i + 1}"><em>${i + 1}</em>${od(i)}</div></div>`;
+  const ornek = x => x + `<div class="ys2"><em>★</em><img src="${portre('dede')}" alt=""><div class="t"><b>Deneme Kervan</b><small>Örnek köy, yarışa katılmaz. Oyunda neler var, gez gör</small></div>${gezB({id:DENEME, ad:'Deneme Kervan'})}</div>`;
   const tablo = (l, g) => `<div class="ypod">${[1, 0, 2].map(i => kisi(l[i], i, g)).join('')}</div>` + l.slice(3).map((q, i) => `<div class="ys2${q.ben ? ' ben' : ''}"><em>${i + 4}</em><img src="${portre(q.kar)}" alt=""><div class="t"><b>${esc(q.ad)}</b><small>${g && oynuyor(q) ? '<i class="on1"></i>' : ''}${svy(q)}</small></div><strong>${fmt(q.p)}</strong>${gezB(q)}</div>`).join('');
   function gorunum() {
     const a = ayN(), l = satirlar(), n = siram(), s = mine(), once = kay(a, -1); let h = '';
@@ -4696,7 +4698,7 @@ const YAR = (() => {
     else if (basladi()) h += `<div class="yka"><b class="ysn">${n || '–'}</b><div class="t"><b>${n ? `${n}. sıradasın` : 'Henüz puanın yok'}</b>${n > 1 ? `Önündeki ${esc(l[n - 2].ad)} ile arandaki fark ${fmt(l[n - 2].p - l[n - 1].p)} puan` : n ? l[1] ? `Arkandakine ${fmt(l[0].p - l[1].p)} puan fark attın` : 'Şimdilik öndesin' : 'Ürün topla, sipariş ver, listeye gir'}</div><strong>${fmt(puan())}<small>puan</small></strong></div>`;
     if (once >= ILK) h += `<div class="tabs f2"><button data-a="yrt:bu" class="${ytab === 'bu' ? 'on' : ''}">Bu ay</button><button data-a="yrt:once" class="${ytab === 'once' ? 'on' : ''}">${ad(once)} sonucu</button></div>`;
     if (ytab === 'once' && once >= ILK) h += eski?.a === once ? tablo(eski.l, false) : '<p class="note">Sonuç yükleniyor…</p>';
-    else h += (hata || !liste) && !l.length ? `<p class="note">${hata ? '<b>Sıralamaya şu an bağlanılamadı.</b> Puanın sayılıyor, internet gelince listeye yazılır.' : 'Sıralama yükleniyor…'}</p>` : tablo(l, true);
+    else h += ornek((hata || !liste) && !l.length ? `<p class="note">${hata ? '<b>Sıralamaya şu an bağlanılamadı.</b> Puanın sayılıyor, internet gelince listeye yazılır.' : 'Sıralama yükleniyor…'}</p>` : tablo(l, true));
     return ['Aylık yarış', h + `<h3>Yarış nasıl işler?</h3><p class="note">Seviye atladıkça puan toplarsın, yüksek seviye daha çok puan verir. Her ayın 1'inde herkes sıfırdan başlar; köyün ve seviyen aynı kalır. Ay bitince ilk üç hancı ${ODUL.join(', ')} elmas kazanır. Han adın, karakterin ve seviyen listede herkese görünür, köyünü de herkes gezebilir. Gezen kimse bir şeyini alamaz ya da değiştiremez.</p>`];
   }
   async function tur() { if (view !== 'yaris' || document.hidden || !var_()) return; try { await bak(); const o = kay(ayN(), -1); if (ytab === 'once' && o >= ILK && eski?.a !== o) eski = {a:o, l:await getir(o)}; hata = false; } catch (e) { hata = true; } ciz(); }
@@ -4929,7 +4931,7 @@ const up = e => {
   const vuran = ray.intersectObjects([...props.children, ...live.children, ...wild.children, ...fruit.children], true), hit = vuran[0] && !vuran[0].object.isInstancedMesh && gezen(vuran[0]) && vuran.find(duran) || vuran[0];
   if (S.yer === 1 && !HOME) { const p = ray.ray.intersectBox(CKUT, v3); if (p && (!hit || hit.distance > p.distanceTo(ray.ray.origin))) return camiGir(); }
   if (!hit) { if (HOME) return; const g = ground(e.clientX, e.clientY); for (const k of ['mcali', 'cot']) for (const [x, z] of TILE[k]) if (Math.hypot(g.x - x - .5, g.z - z - .5) < .75) return caliDokun(k, x, z); return; }
-  if (HOME) { let m = hit.object; while (m.parent && m.parent !== props && m.parent !== live) m = m.parent; const q = ent(m.userData?.id); if (SEE.gez && (m.userData?.dede || m.userData?.han || q?.t === 'tezgah')) return toast(`Burası ${nin(SEE.name)} köyü`); return m.userData?.dede ? FR.chat(SEE.id) : m.userData?.han ? open('konuk') : q?.t === 'tezgah' ? open('stall') : q?.t === 'muze' ? muzeGir() : q?.t === 'ahiev' ? AHI.misafir() : toast(`Burası ${nin(SEE.name)} köyü`); }
+  if (HOME) { let m = hit.object; while (m.parent && m.parent !== props && m.parent !== live) m = m.parent; const q = ent(m.userData?.id); if (SEE.gez && (m.userData?.dede || m.userData?.han || q?.t === 'tezgah')) return toast(`Burası ${nin(SEE.name)} köyü`); return m.userData?.dede ? FR.chat(SEE.id) : m.userData?.han ? open('konuk') : q?.t === 'tezgah' ? open('stall') : q?.t === 'muze' ? muzeGir() : q?.t === 'ahiev' ? AHI.misafir() : toast(SEE.gez && q ? D[q.t].ad + (hasLv(q) ? `, ${lvl(q)}. seviye` : '') : `Burası ${nin(SEE.name)} köyü`); }
   if (hit.object.isInstancedMesh) { for (const k in FRU) if (INST[k] === hit.object) { const [x, z] = TILE[k][hit.instanceId]; return caliDokun(k, x, z); } for (const k in INST) if (INST[k] === hit.object) chopWild(k, hit.instanceId); return; }
   let m = hit.object; while (m.parent !== props && m.parent !== live) m = m.parent; const u = m.userData, fd = u.id && ent(u.id); hop(m);
   if (u.cck) open('kucuk'); else if (u.sat) GZ.ac(); else if (u.yaban) YB.dokun(m); else if (u.liman) open('liman'); else if (u.work) { utab = 'isci'; open('usta'); } else if (u.han) open('han'); else if (u.dede) open('dede'); else if (u.car >= 0) open('orders'); else if (u.guest) serve(u.guest);
