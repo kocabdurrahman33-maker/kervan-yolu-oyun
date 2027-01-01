@@ -4626,12 +4626,13 @@ const SUNUCU = {url:'https://kervan-yolu-467a9-default-rtdb.europe-west1.firebas
 const YAR = (() => {
   const ILK = '2027-01', ODUL = [150, 100, 50], AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'], TR = 108e5;
   const DENEME = 'qHgiYtgmc8f9zYLdzQVfbROCgJg1'; // örnek köy: gezilir, yarışmaz
+  const HEDIYE = [{id:'h1', kim:'b9coOq1TBSbyrtyk99UqflylZGH2', e:30}]; // bir kez verilir
   let fark = null, jet = '', jetBit = 0, uid = '', sent = '', sonYaz = -1e9, sonOku = -1e9, mesgul = false, ilkAy = '', liste = null, eski = null, bek = null, hata = false, ytab = 'bu', soz = false;
   let kusak = 0;
   const var_ = () => !!SUNUCU.url && !window.claude?.use, sn = () => fark === null ? now() : Date.now() + fark;
   const ayN = (t = sn()) => new Date(t + TR).toISOString().slice(0, 7), kay = (a, n) => new Date(Date.UTC(+a.slice(0, 4), +a.slice(5) - 1 + n, 1)).toISOString().slice(0, 7), bas = a => Date.UTC(+a.slice(0, 4), +a.slice(5) - 1, 1) - TR, ad = a => AYLAR[+a.slice(5) - 1], basladi = () => ayN() >= ILK;
   // Kayıttaki yer: a ay, p puan, tk kimlik anahtarı (köy koduyla birlikte taşınır), od ödülüne bakılan son ay, nc ödül isteğinin numarası
-  function ben() { const s = mine(); let y = s.yar; if (!y || typeof y !== 'object' || Array.isArray(y)) y = s.yar = {}; for (const k of ['a', 'tk', 'od', 'nc']) if (typeof y[k] !== 'string') y[k] = ''; if (!(y.p >= 0 && y.p < 1e7)) y.p = 0; const a = ayN(); if (y.a !== a) { y.a = a; y.p = 0; } return y; }
+  function ben() { const s = mine(); let y = s.yar; if (!y || typeof y !== 'object' || Array.isArray(y)) y = s.yar = {}; for (const k of ['a', 'tk', 'od', 'nc', 'hd']) if (typeof y[k] !== 'string') y[k] = ''; if (!(y.p >= 0 && y.p < 1e7)) y.p = 0; const a = ayN(); if (y.a !== a) { y.a = a; y.p = 0; } return y; }
   const deger = l => 100 + 20 * l, puan = () => Math.floor(ben().p);
   function ekle(x, l, c) { if (HOME || !basladi()) return; const y = ben(); let n = 0; while (x > 0 && n++ < 200) { const m = xpFor(l), t = Math.min(x, Math.max(1, m - c)); y.p += t / m * deger(l); x -= t; c = 0; if (l < LMAX) l++; } }
   async function iste(yol, o) { const c = new AbortController(), z = setTimeout(() => c.abort(), 12000); try { const r = await fetch(yol, {...o, signal:c.signal}); if (!r.ok) throw Object.assign(new Error('sunucu'), {kod:r.status}); return await r.json(); } finally { clearTimeout(z); } }
@@ -4654,9 +4655,14 @@ const YAR = (() => {
         const s = mine(), v = {ad:s.names.inn, lv:s.lv, us:s.ust || 0, kar:s.kar, p:Math.min(puan(), Math.floor(1e4 * (1 + (sn() - bas(a)) / 864e5)))}, j = JSON.stringify(v), d = performance.now() - sonYaz;
         if (v.p > 0 && uid && k0 === kusak && (zorla || (j !== sent ? d > 3e4 : d > 12e4))) { sonYaz = performance.now(); await koy(`yaris/${a}/${uid}`, {...v, t:{'.sv':'timestamp'}}); sent = j; }
       }
-      hata = false; await koyYaz(k0); if (k0 !== kusak) throw new Error('sifir'); await odulBak(); if (liste?.a !== ayN() || performance.now() - sonOku > 12e4) await bak();
+      hata = false; await koyYaz(k0); if (k0 !== kusak) throw new Error('sifir'); await odulBak(); if (k0 === kusak) hediyeBak(); if (liste?.a !== ayN() || performance.now() - sonOku > 12e4) await bak();
     } catch (e) { hata = true; if (e.kod === 401) { jet = ''; fark = null; } }
     mesgul = false; ciz();
+  }
+  // Oyuncu boştayken verilir: pencere, yerleştirme ya da açık sandık varsa sonraki turda yeniden bakılır
+  function hediyeBak() {
+    if (!uid || HOME || view || put || inside || document.hidden || !$('sk').hidden || !ogrBitti() || GIR.acik()) return; const y = ben(), q = HEDIYE.find(q => q.kim === uid && !y.hd.split(' ').includes(q.id)); if (!q) return;
+    y.hd = (y.hd + ' ' + q.id).trim(); S.elmas += q.e; save(true); hud(); sandikAc('Sana bir hediye geldi', [[PIC.elmas, q.e + ' elmas']]);
   }
   let koyS = '', koyT = 0, koyBek = 0, gezM = false, kayd = 0;
   // Köy değişince en çok üç dakikada bir yazılır. Olmazsa on dakika sonra yeniden denenir, yarışı durdurmaz
@@ -4790,7 +4796,7 @@ const KOD = (() => {
 })();
 async function kodIs(a) {
   if (a === 'kodyok') { GELEN = null; return paint(); }
-  if (a === 'kodgel') { const d = GELEN; GELEN = null; if (!d || HOME) return; d.t ||= now(); const eskisi = JSON.parse(JSON.stringify(mine())); try { BLT.yukle(d); { const y0 = eskisi.yar && typeof eskisi.yar === 'object' && !Array.isArray(eskisi.yar) ? eskisi.yar : {}, st = k => typeof y0[k] === 'string' ? y0[k] : ''; S.yar = {a:st('a'), p:Number.isFinite(+y0.p) ? Math.max(0, Math.min(1e6, +y0.p)) : 0, tk:st('tk'), od:st('od'), nc:st('nc')}; YAR.sifirla(); } /* yarış yeri cihazda kalır, koddan gelmez */ if (d.ONAY === false) { let i = 0; while (i++ < 200 && GOALS[S.goal] && goalN(GOALS[S.goal][1]) >= GOALS[S.goal][2]) S.goal++; hud(); } if (eskisi.dog !== d.dog) KOD.sakla(eskisi); } catch (e) { return toast('Bu köy kodu açılamadı, köyün olduğu gibi duruyor'); } save(true); BLT.yaz(true); beep([523, 659, 784]); return toast('Köyün geri geldi'); }
+  if (a === 'kodgel') { const d = GELEN; GELEN = null; if (!d || HOME) return; d.t ||= now(); const eskisi = JSON.parse(JSON.stringify(mine())); try { BLT.yukle(d); { const y0 = eskisi.yar && typeof eskisi.yar === 'object' && !Array.isArray(eskisi.yar) ? eskisi.yar : {}, st = k => typeof y0[k] === 'string' ? y0[k] : ''; S.yar = {a:st('a'), p:Number.isFinite(+y0.p) ? Math.max(0, Math.min(1e6, +y0.p)) : 0, tk:st('tk'), od:st('od'), nc:st('nc'), hd:st('hd')}; YAR.sifirla(); } /* yarış yeri cihazda kalır, koddan gelmez */ if (d.ONAY === false) { let i = 0; while (i++ < 200 && GOALS[S.goal] && goalN(GOALS[S.goal][1]) >= GOALS[S.goal][2]) S.goal++; hud(); } if (eskisi.dog !== d.dog) KOD.sakla(eskisi); } catch (e) { return toast('Bu köy kodu açılamadı, köyün olduğu gibi duruyor'); } save(true); BLT.yaz(true); beep([523, 659, 784]); return toast('Köyün geri geldi'); }
   if (a === 'kodoku') { const d = await KOD.oku($('kodt')?.value || ''); if (!d) return toast('Kod eksik ya da yanlış, tamamını yapıştır'); if (view !== 'kod') return; if (d.KIM && !(FR.db() && FR.me()) && window.claude?.use && FR.durum() === 'wait') return toast('Hesabına bağlanılıyor, biraz sonra yeniden dene'); if (d.KIM && FR.db() && FR.me() && d.KIM !== FR.me()) return toast('Bu kod başka bir hesabın köyü. Kendi hesabınla yazdığın kodu aç'); if (eskiMi(d, mine())) return toast('Bu kod şimdiki köyünün eski hali. Köyün zaten daha ileride'); if (!d.ONAY && d.dog && d.dog === mine().dog) return toast('Bu kod doğrulanamadı. Köyün zaten burada, ona dokunmadım'); const y = await KOD.sonHali(d); if (view !== 'kod') return; GELEN = y; return paint(); }
   if (window.claude?.use && FR.durum() === 'wait') return toast('Hesabına bağlanılıyor, kodun birazdan hazır olur'); const k = await KOD.al(), g = $('kodt'), elle = () => { if (!g) return; g.value = k; g.focus(); g.select(); toast('Kodu seçtim, kopyalayıp sakla'); }; try { navigator.clipboard.writeText(k).then(() => toast('Köy kodu kopyalandı, kendine mesaj at'), elle); } catch (e) { elle(); }
 }
