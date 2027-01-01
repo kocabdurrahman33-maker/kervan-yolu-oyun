@@ -4625,13 +4625,13 @@ const VIEW = {
 
 };
 /* Aylık yarış: han adını koyan her oyuncu katılır. Bir seviye 100 + 20 x seviye puan eder, her ayın 1'inde herkes sıfırdan başlar.
-   Liste küçük bir Firebase veritabanında durur: yaris/<ay>/<kimlik> satırını yalnız sahibi, yalnız o ay içinde yazabilir (araclar/v22/kurallar.json) */
+   Liste küçük bir Firebase veritabanında durur: yaris/<ay>/<kimlik> satırını yalnız sahibi, yalnız o ay içinde yazabilir; puan düşmez, artışı süreye bağlı (k kalan hak, araclar/v22/kurallar.json) */
 const SUNUCU = {url:'https://kervan-yolu-467a9-default-rtdb.europe-west1.firebasedatabase.app', key:'AIzaSyBzmYakr0R67nnRiyyn0uHUGMGctMbNTgY', kim:'https://identitytoolkit.googleapis.com/v1/accounts:signUp', sil:'https://identitytoolkit.googleapis.com/v1/accounts:delete', yenile:'https://securetoken.googleapis.com/v1/token'};
 const YAR = (() => {
-  const ILK = '2027-01', ODUL = [150, 100, 50], AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'], TR = 108e5;
+  const ILK = '2027-01', ODUL = [150, 100, 50], AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'], TR = 108e5, KOVA = 6000, HIZMS = 14400;
   const DENEME = 'qHgiYtgmc8f9zYLdzQVfbROCgJg1'; // örnek köy: gezilir, yarışmaz
   let fark = null, jet = '', jetBit = 0, uid = '', sent = '', sonYaz = -1e9, sonOku = -1e9, mesgul = false, ilkAy = '', liste = null, eski = null, bek = null, hata = false, ytab = 'bu', soz = false;
-  let kusak = 0;
+  let kusak = 0, srv = null; // srv: sunucudaki kendi satırımız {p, k, t}, kuralın izin verdiği puanı bulmak için
   const var_ = () => !!SUNUCU.url && !window.claude?.use, sn = () => fark === null ? now() : Date.now() + fark;
   const ayN = (t = sn()) => new Date(t + TR).toISOString().slice(0, 7), kay = (a, n) => new Date(Date.UTC(+a.slice(0, 4), +a.slice(5) - 1 + n, 1)).toISOString().slice(0, 7), bas = a => Date.UTC(+a.slice(0, 4), +a.slice(5) - 1, 1) - TR, ad = a => AYLAR[+a.slice(5) - 1], basladi = () => ayN() >= ILK;
   // Kayıttaki yer: a ay, p puan, tk kimlik anahtarı (köy koduyla birlikte taşınır), od ödülüne bakılan son ay, nc ödül isteğinin numarası
@@ -4644,22 +4644,24 @@ const YAR = (() => {
     if (jet && Date.now() < jetBit) return; const y = ben(), post = (u, b, t) => iste(`${u}?key=${encodeURIComponent(SUNUCU.key)}`, {method:'POST', headers:{'content-type':t}, body:b}); let r = null;
     if (y.tk) try { const q = await post(SUNUCU.yenile, 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(y.tk), 'application/x-www-form-urlencoded'); r = {j:q.id_token, t:q.refresh_token, u:q.user_id, s:q.expires_in}; } catch (e) { if (e.kod !== 400) throw e; }
     if (!r) { const q = await post(SUNUCU.kim, '{"returnSecureToken":true}', 'application/json'); r = {j:q.idToken, t:q.refreshToken, u:q.localId, s:q.expiresIn}; }
-    if (!r.j || !r.t || !/^[\w-]{6,128}$/.test(r.u)) throw new Error('kimlik'); if (uid !== r.u) { uid = r.u; ilkAy = ''; sent = ''; } jet = r.j; jetBit = Date.now() + Math.max(60, (+r.s || 3600) - 300) * 1000; const m = ben(); if (m.tk !== r.t) { m.tk = r.t; save(true); }
+    if (!r.j || !r.t || !/^[\w-]{6,128}$/.test(r.u)) throw new Error('kimlik'); if (uid !== r.u) { uid = r.u; ilkAy = ''; sent = ''; srv = null; } jet = r.j; jetBit = Date.now() + Math.max(60, (+r.s || 3600) - 300) * 1000; const m = ben(); if (m.tk !== r.t) { m.tk = r.t; save(true); }
   }
   async function saat() { if (fark !== null) return; const u = uid, j = jet; if (!u || !j) throw new Error('sifir'); await koy('saat/' + u, {'.sv':'timestamp'}); if (u !== uid || !jet) throw new Error('sifir'); const a = Date.now(), t = await oku('saat/' + u, '?auth=' + encodeURIComponent(j)); if (!(t > 1.7e12)) throw new Error('saat'); fark = t - Math.round((a + Date.now()) / 2); if (Math.abs(fark) < 3000) fark = 0; }
   const temiz = o => Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => id !== DENEME && v && typeof v === 'object' && typeof v.p === 'number' && Number.isFinite(v.p) && v.p > 0 && v.p <= 4e5 && typeof v.ad === 'string' && nm(v.ad)).slice(0, 200).map(([id, v]) => ({id, ad:nm(v.ad), p:Math.floor(v.p), lv:Math.max(1, Math.min(LMAX, Math.floor(+v.lv) || 1)), us:Math.max(0, Math.min(1000, Math.floor(+v.us) || 0)), kar:Object.hasOwn(HERO, v.kar) ? v.kar : 'dede', t:+v.t || 0})).sort((a, b) => b.p - a.p || a.t - b.t || (a.id < b.id ? -1 : 1));
+  // Kural: p + k, önceki p + önceki k + geçen süre/HIZMS'i ve önceki p + KOVA'yı aşamaz. 5 saniye pay bırakılır.
+  const hak = x => { x = Math.max(0, Math.floor(x)); if (!srv) { const p = Math.min(x, KOVA); return {p, k:KOVA - p}; } const bir = Math.max(0, Math.floor(Math.min(KOVA, srv.k + Math.max(0, sn() - srv.t - 5000) / HIZMS))), p = Math.max(srv.p, Math.min(x, srv.p + bir)); return {p, k:Math.max(0, bir - (p - srv.p))}; };
   const getir = async (a, n = 100) => temiz(await oku('yaris/' + a, `?orderBy="p"&endAt=400000&limitToLast=${n}`));
   const katil = () => !!mine().names.inn && !ben().cik && ogrBitti();
   async function yaz(zorla) { // puan değişince en çok 30 saniyede bir, değişmese de iki dakikada bir yazılır
     if (!var_() || mesgul || HOME || !katil() || document.hidden && !zorla) return; mesgul = true;
     const k0 = kusak; try {
       await kimlik(); await saat(); if (k0 !== kusak || !uid) throw new Error('sifir'); if (basladi()) {
-        const a = ayN(); if (ilkAy !== a) { const r = await oku(`yaris/${a}/${uid}`); const y = ben(); if (k0 !== kusak || !uid) throw new Error('sifir'); if (r && r.p > y.p) y.p = Math.min(1e6, +r.p); ilkAy = a; }
-        const s = mine(), v = {ad:s.names.inn, lv:s.lv, us:s.ust || 0, kar:s.kar, p:Math.min(puan(), Math.floor(1e4 * (1 + (sn() - bas(a)) / 864e5)))}, j = JSON.stringify(v), d = performance.now() - sonYaz;
-        if (v.p > 0 && uid && k0 === kusak && (zorla || (j !== sent ? d > 3e4 : d > 12e4))) { sonYaz = performance.now(); await koy(`yaris/${a}/${uid}`, {...v, t:{'.sv':'timestamp'}}); sent = j; }
+        const a = ayN(); if (ilkAy !== a) { const r = await oku(`yaris/${a}/${uid}`); const y = ben(); if (k0 !== kusak || !uid) throw new Error('sifir'); if (r && r.p > y.p) y.p = Math.min(1e6, +r.p); srv = r && typeof r === 'object' && Number.isFinite(r.p) && Number.isFinite(r.t) ? {p:r.p, t:r.t, k:Number.isFinite(r.k) ? Math.max(0, Math.min(KOVA, r.k)) : KOVA} : null; ilkAy = a; }
+        const s = mine(), v = {ad:s.names.inn, lv:s.lv, us:s.ust || 0, kar:s.kar, p:0}, h = hak(Math.min(puan(), Math.floor(1e4 * (1 + (sn() - bas(a)) / 864e5)))); v.p = h.p; const j = JSON.stringify(v), d = performance.now() - sonYaz;
+        if (v.p > 0 && uid && k0 === kusak && (zorla || (j !== sent ? d > 3e4 : d > 12e4))) { sonYaz = performance.now(); const w = await koy(`yaris/${a}/${uid}`, {...v, k:h.k, t:{'.sv':'timestamp'}}); if (k0 !== kusak) throw new Error('sifir'); srv = {p:h.p, k:h.k, t:w && Number.isFinite(w.t) ? w.t : sn()}; sent = j; }
       }
       hata = false; await koyYaz(k0); if (k0 !== kusak) throw new Error('sifir'); await odulBak(); if (liste?.a !== ayN() || performance.now() - sonOku > 12e4) await bak();
-    } catch (e) { hata = true; if (e.kod === 401) { jet = ''; fark = null; } }
+    } catch (e) { hata = true; ilkAy = ''; if (e.kod === 401) { jet = ''; fark = null; } }
     mesgul = false; ciz();
   }
   let koyS = '', koyT = 0, koyBek = 0, gezM = false, kayd = 0;
@@ -4737,7 +4739,7 @@ const YAR = (() => {
   function ac() { if (!var_() || ogrKilit()) return; ytab = 'bu'; knd = ''; open('yaris'); tur(); yaz(); }
   function act(a, x) { if (a === 'yral') al(); else if (a === 'yrt') { ytab = x === 'once' ? 'once' : 'bu'; paint(); tur(); } else if (a === 'yrac') ac(); else if (a === 'yrgez') gez(x); else if (a === 'yrm') kartAc(x); else if (a === 'yrn0') { knd = ''; paint(); } else if (a === 'yrbs') { ned = true; paint(); } else if (a === 'yrb1') bildir(x); else if (a === 'yrgz') gizle(x); else if (a === 'yrkat') { ben().cik = 0; save(true); paint(); yaz(); } else if (a === 'yrsil') { silS = x === 'sor'; paint(); } else if (a === 'yrsil1') sil(); }
   function basla() { if (!var_()) return; $('yrb').onclick = ac; ciz(); yaz(); setInterval(() => yaz(), 1e4); setInterval(tur, 8000); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (jet && fark !== null) yaz(true); } else { jetBit = Math.min(jetBit, Date.now() + 6e4); setTimeout(yaz, 1500); } }); }
-  const sifirla = () => { kusak++; koyS = ''; koyT = koyBek = 0; jet = ''; jetBit = 0; uid = ''; sent = ''; ilkAy = ''; liste = null; eski = null; bek = null; soz = false; sonYaz = -1e9; sonOku = -1e9; };
+  const sifirla = () => { kusak++; koyS = ''; koyT = koyBek = 0; jet = ''; jetBit = 0; uid = ''; sent = ''; srv = null; ilkAy = ''; liste = null; eski = null; bek = null; soz = false; sonYaz = -1e9; sonOku = -1e9; };
   return {ekle, act, don, gorunum, basla, var:var_, siram, KUPA, sifirla, gizlilik, bek:() => bek};
 })();
 /* Ayarlar: her konu bir düğme; hava, vakit ve kayıt kendi düğmesine basılınca açılır, aynı anda yalnız biri açık durur */
